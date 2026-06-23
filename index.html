@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能Markdown笔记本</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: #252526;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #3e3e42;
+        }
+        
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+            color: #569cd6;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        button {
+            padding: 8px 16px;
+            background: #0e639c;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #1177bb;
+        }
+        
+        .container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        .editor-panel, .preview-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .panel-header {
+            background: #2d2d30;
+            padding: 10px 20px;
+            font-size: 14px;
+            color: #cccccc;
+            border-bottom: 1px solid #3e3e42;
+        }
+        
+        .editor {
+            flex: 1;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border: none;
+            padding: 20px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            resize: none;
+            outline: none;
+        }
+        
+        .preview {
+            flex: 1;
+            background: #1e1e1e;
+            padding: 20px;
+            overflow-y: auto;
+            line-height: 1.8;
+        }
+        
+        .preview h1 { color: #569cd6; border-bottom: 1px solid #3e3e42; padding-bottom: 10px; margin-bottom: 20px; }
+        .preview h2 { color: #4ec9b0; margin-top: 30px; margin-bottom: 15px; }
+        .preview h3 { color: #ce9178; margin-top: 20px; margin-bottom: 10px; }
+        .preview p { margin-bottom: 15px; }
+        .preview code {
+            background: #2d2d30;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Consolas', monospace;
+            color: #ce9178;
+        }
+        .preview pre {
+            background: #2d2d30;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+        .preview pre code {
+            background: none;
+            padding: 0;
+            color: #d4d4d4;
+        }
+        .preview blockquote {
+            border-left: 4px solid #569cd6;
+            padding-left: 20px;
+            margin: 15px 0;
+            color: #b5cea8;
+        }
+        .preview ul, .preview ol {
+            margin-left: 30px;
+            margin-bottom: 15px;
+        }
+        .preview a {
+            color: #569cd6;
+            text-decoration: none;
+        }
+        .preview a:hover {
+            text-decoration: underline;
+        }
+        .preview table {
+            border-collapse: collapse;
+            margin: 15px 0;
+            width: 100%;
+        }
+        .preview th, .preview td {
+            border: 1px solid #3e3e42;
+            padding: 10px;
+            text-align: left;
+        }
+        .preview th {
+            background: #2d2d30;
+            color: #569cd6;
+        }
+        
+        .divider {
+            width: 5px;
+            background: #3e3e42;
+            cursor: col-resize;
+        }
+        
+        .statusbar {
+            background: #007acc;
+            color: white;
+            padding: 5px 20px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 50px;
+            right: 30px;
+            background: #4ec9b0;
+            color: #1e1e1e;
+            padding: 12px 20px;
+            border-radius: 5px;
+            font-weight: 600;
+            display: none;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">📝 智能Markdown笔记本</div>
+        <div class="controls">
+            <button onclick="saveNote()">💾 保存 (Ctrl+S)</button>
+            <button onclick="exportHTML()">📄 导出HTML</button>
+            <button onclick="exportMarkdown()">📋 导出Markdown</button>
+            <button onclick="clearNote()">🗑️ 清空</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="editor-panel">
+            <div class="panel-header">📝 编辑器</div>
+            <textarea class="editor" id="editor" placeholder="在这里写Markdown..."></textarea>
+        </div>
+        
+        <div class="divider"></div>
+        
+        <div class="preview-panel">
+            <div class="panel-header">👁️ 预览</div>
+            <div class="preview" id="preview"></div>
+        </div>
+    </div>
+    
+    <div class="statusbar">
+        <span id="status">就绪</span>
+        <span id="wordcount">字数: 0</span>
+    </div>
+    
+    <div class="toast" id="toast"></div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        const editor = document.getElementById('editor');
+        const preview = document.getElementById('preview');
+        const status = document.getElementById('status');
+        const wordcount = document.getElementById('wordcount');
+        const toast = document.getElementById('toast');
+        
+        // 配置 marked
+        marked.setOptions({
+            breaks: true,
+            gfm: true
+        });
+        
+        // 实时预览
+        editor.addEventListener('input', () => {
+            const markdown = editor.value;
+            preview.innerHTML = marked.parse(markdown);
+            updateWordCount();
+            autoSave();
+        });
+        
+        // 更新字数统计
+        function updateWordCount() {
+            const text = editor.value.trim();
+            const chars = text.length;
+            const words = text.split(/\s+/).filter(w => w.length > 0).length;
+            wordcount.textContent = `字数: ${chars} | 词数: ${words}`;
+        }
+        
+        // 自动保存到 localStorage
+        function autoSave() {
+            localStorage.setItem('md-notebook-content', editor.value);
+            status.textContent = '已自动保存 ' + new Date().toLocaleTimeString();
+        }
+        
+        // 手动保存
+        function saveNote() {
+            const content = editor.value;
+            const blob = new Blob([content], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'note-' + new Date().toISOString().slice(0,10) + '.md';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('✅ 已保存到本地文件');
+        }
+        
+        // 导出为 HTML
+        function exportHTML() {
+            const html = `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Markdown笔记</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; line-height: 1.8; }
+        h1 { color: #569cd6; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        h2 { color: #4ec9b0; }
+        code { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; }
+        pre { background: #f4f4f4; padding: 15px; border-radius: 5px; overflow-x: auto; }
+        blockquote { border-left: 4px solid #569cd6; padding-left: 20px; color: #666; }
+    </style>
+</head>
+<body>
+${preview.innerHTML}
+</body>
+</html>
+            `;
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'note-' + new Date().toISOString().slice(0,10) + '.html';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('✅ 已导出为HTML');
+        }
+        
+        // 导出为 Markdown
+        function exportMarkdown() {
+            const content = editor.value;
+            const blob = new Blob([content], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'note-' + new Date().toISOString().slice(0,10) + '.md';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('✅ 已导出为Markdown');
+        }
+        
+        // 清空
+        function clearNote() {
+            if (confirm('确定要清空笔记吗？')) {
+                editor.value = '';
+                preview.innerHTML = '';
+                localStorage.removeItem('md-notebook-content');
+                updateWordCount();
+                showToast('🗑️ 已清空');
+            }
+        }
+        
+        // 显示提示
+        function showToast(message) {
+            toast.textContent = message;
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 2000);
+        }
+        
+        // 快捷键
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 's') {
+                e.preventDefault();
+                saveNote();
+            }
+        });
+        
+        // 加载自动保存的内容
+        const saved = localStorage.getItem('md-notebook-content');
+        if (saved) {
+            editor.value = saved;
+            preview.innerHTML = marked.parse(saved);
+            updateWordCount();
+            status.textContent = '已加载自动保存的内容';
+        } else {
+            // 默认示例内容
+            editor.value = `# 欢迎使用智能Markdown笔记本
+
+这是一个**功能强大**的Markdown编辑器。
+
+## 功能特性
+
+- ✅ 左侧编辑，右侧实时预览
+- ✅ 自动保存到本地（关闭浏览器也不丢）
+- ✅ 导出为HTML或Markdown
+- ✅ 快捷键支持（Ctrl+S保存）
+- ✅ 专业深色主题
+
+## Markdown示例
+
+### 代码块
+
+\`\`\`python
+def hello():
+    print("Hello, Markdown!")
+\`\`\`
+
+### 引用
+
+> 这是一段引用文字
+
+### 表格
+
+| 功能 | 状态 |
+|------|------|
+| 实时预览 | ✅ |
+| 自动保存 | ✅ |
+| 导出HTML | ✅ |
+
+---
+
+开始写作吧！
+`;
+            preview.innerHTML = marked.parse(editor.value);
+            updateWordCount();
+        }
+    </script>
+</body>
+</html>
